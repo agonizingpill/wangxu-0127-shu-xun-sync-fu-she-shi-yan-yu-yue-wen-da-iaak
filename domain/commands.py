@@ -1,5 +1,5 @@
 """CLI and HTTP command table for 束询 · 同步辐射实验预约问答."""
-from domain import beams, policies, teams, proposals, answers
+from domain import beams, policies, teams, proposals, answers, schedule
 
 ALL = ("viewer", "operator", "admin")
 TEAM = ("operator", "admin")
@@ -31,6 +31,9 @@ OPERATIONS = {
     'history-answer': (answers.history, TEAM),
     'withdraw-answer': (answers.withdraw, ADMIN),
     'list-answer': (answers.available, ALL),
+    'schedule': (schedule.apply, TEAM),
+    'inspect-schedule': (schedule.inspect, ALL),
+    'checkin': (schedule.checkin, TEAM),
 }
 
 # Reads and policy-sensitive outcomes observe the newest upstream versions.
@@ -59,6 +62,9 @@ NO_REPLAY = frozenset({
     'history-answer',
     'withdraw-answer',
     'list-answer',
+    'schedule',
+    'inspect-schedule',
+    'checkin',
 })
 
 

@@ -3,11 +3,25 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import sqlite3
+import threading
 
 from runtime.errors import BusinessError
 
 BASE = Path(__file__).resolve().parents[1]
 DOMAIN = BASE / "domain"
+
+# One idle connection per database keeps the WAL alive between calls; otherwise
+# the last close checkpoints and deletes it, and every call pays the rebuild.
+_KEEPERS = {}
+_KEEPERS_LOCK = threading.Lock()
+
+
+def keep_wal_open(path):
+    with _KEEPERS_LOCK:
+        if str(path) not in _KEEPERS:
+            keeper = sqlite3.connect(path, timeout=8)
+            keeper.execute("PRAGMA journal_mode=WAL")
+            _KEEPERS[str(path)] = keeper
 
 
 def location():
@@ -64,10 +78,14 @@ def connect(path=None):
         conn.execute("PRAGMA busy_timeout=8000")
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("PRAGMA journal_mode=WAL")
+        # WAL stays corruption-safe at NORMAL; FULL would fsync every commit.
+        conn.execute("PRAGMA synchronous=NORMAL")
         initialize(conn)
     except BaseException:
         conn.close()
         raise
+    if str(path) != ":memory:":
+        keep_wal_open(path)
     return conn
 
 

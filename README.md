@@ -11,6 +11,9 @@
 | 课题组授权 | `team` | team, policy_key, allowed | rank, score |
 | 实验提案 | `proposal` | team_key, beam_key, hours | rank, score |
 | 预约答复 | `answer` | proposal_key, evidence, cited | rank, score |
+| 排机时 | `schedule` | beam, windows, window_hours | entries |
+| 排班结果 | `inspect-schedule` | beam | entries |
+| 提案签到 | `checkin` | proposal | checked_in |
 
 首次启动需要 Python 3.11.2，无需安装依赖。数据库默认写到 `data/service.sqlite3`。
 
@@ -27,6 +30,8 @@ docker compose up -d --build --wait
 HTTP 的 `POST /session` 接收 `role` 与 `password`，业务指令由 `POST /commands/<命令>` 执行。观测、操作、管理角色的本地开发密码依次为 `viewer-demo`、`operator-demo`、`admin-demo`。
 
 每个业务命令都有 `inspect-`、`history-`、`withdraw-` 和 `list-` 对应入口。首次登记使用 0 版；更新携带 `expected_revision`。查询会逐层核对发布或撤回记录。只有管理角色可撤回记录，历史读取限于操作和管理角色。
+
+排机时命令不走版次链：`schedule` 由值班员按推荐分把提案排进窗口（一窗一组长测，或两组各一次短测；推荐分只取决于申请时数与窗长的比值，窗口与时数同步翻倍不改变推荐次序和入选提案）。`inspect-schedule` 读取当前有效排班；撤权生效后未签到的提案退出、已签到的仍占原时段，空出的时段留空不回填。`checkin` 为已排入的提案签到，重试不会重复占时。
 
 运行说明见 [HTTP 命令](docs/http.md)、[持久化](docs/persistence.md)、[业务操作](docs/workflow.md)。采用 MIT 许可证。
 
